@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>投票系统</title>
+    <!-- 引入 crypto-js 库 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 1.5rem;
+            font-size: 2rem;
+        }
+
+        /* 表单切换标签 */
+        .tab-container {
+            display: flex;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 0.8rem;
+            background: none;
+            border: none;
+            font-size: 1rem;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active {
+            color: #1890ff;
+            border-bottom: 2px solid #1890ff;
+        }
+
+        .tab-btn:hover {
+            color: #1890ff;
+        }
+
+        /* 表单样式 */
+        .form {
+            display: none;
+        }
+
+        .form.active {
+            display: block;
+        }
+
+        .form h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+        }
+
+        /* 表单组 */
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #1890ff;
+            box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+        }
+
+        /* 提交按钮 */
+        .submit-btn {
+            width: 100%;
+            padding: 0.8rem;
+            background-color: #1890ff;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            margin-top: 1rem;
+        }
+
+        .submit-btn:hover {
+            background-color: #40a9ff;
+        }
+
+        .submit-btn:active {
+            background-color: #096dd9;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 480px) {
+            .container {
+                padding: 1.5rem;
+                margin: 1rem;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .form h2 {
+                font-size: 1.3rem;
+            }
+        }
+
+        /* 投票页面特定样式 */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .logout-btn {
+            padding: 0.5rem 1rem;
+            background-color: #ff4d4f;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .logout-btn:hover {
+            background-color: #ff7875;
+        }
+        
+        .vote-section {
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background-color: #fafafa;
+            border-radius: 8px;
+        }
+        
+        .vote-options {
+            margin: 1.5rem 0;
+        }
+        
+        .vote-option {
+            margin-bottom: 1rem;
+            padding: 0.8rem;
+            background-color: white;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        
+        .vote-option:hover {
+            border-color: #1890ff;
+        }
+        
+        .vote-option input[type="radio"] {
+            margin-right: 0.8rem;
+        }
+        
+        .vote-btn {
+            padding: 0.8rem 2rem;
+            background-color: #52c41a;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .vote-btn:hover {
+            background-color: #73d13d;
+        }
+        
+        .result-section {
+            padding: 1.5rem;
+            background-color: #fafafa;
+            border-radius: 8px;
+        }
+        
+        .result-container {
+            margin-top: 1.5rem;
+        }
+        
+        .result-item {
+            margin-bottom: 1rem;
+        }
+        
+        .result-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+        
+        .option-name {
+            font-weight: 500;
+        }
+        
+        .progress-bar-container {
+            height: 10px;
+            background-color: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background-color: #1890ff;
+            transition: width 0.5s ease;
+        }
+        
+        .total-info {
+            margin-top: 1rem;
+            text-align: right;
+            padding-top: 1rem;
+            border-top: 1px solid #e0e0e0;
+        }
+    </style>
+</head>
+<body>
+    <!-- 登录/注册页面 -->
+    <div id="auth-container" class="container">
+        <h1>投票系统</h1>
+        
+        <!-- 表单切换标签 -->
+        <div class="tab-container">
+            <button class="tab-btn active" onclick="switchTab('login')">登录</button>
+            <button class="tab-btn" onclick="switchTab('register')">注册</button>
+        </div>
+        
+        <!-- 登录表单 -->
+        <form id="login-form" class="form active">
+            <h2>用户登录</h2>
+            <div class="form-group">
+                <label for="login-username">用户名</label>
+                <input type="text" id="login-username" placeholder="请输入用户名" required>
+            </div>
+            <div class="form-group">
+                <label for="login-pwd">密码</label>
+                <input type="password" id="login-pwd" placeholder="请输入密码" required>
+            </div>
+            <button type="button" class="submit-btn" onclick="login()">登录</button>
+        </form>
+        
+        <!-- 注册表单 -->
+        <form id="register-form" class="form">
+            <h2>用户注册</h2>
+            <div class="form-group">
+                <label for="reg-username">用户名</label>
+                <input type="text" id="reg-username" placeholder="请输入用户名（3-10位字母/数字）" required>
+            </div>
+            <div class="form-group">
+                <label for="reg-pwd">密码</label>
+                <input type="password" id="reg-pwd" placeholder="请输入密码（6-16位，包含字母与数字）" required>
+            </div>
+            <div class="form-group">
+                <label for="reg-repwd">确认密码</label>
+                <input type="password" id="reg-repwd" placeholder="请再次输入密码" required>
+            </div>
+            <button type="button" class="submit-btn" onclick="register()">注册</button>
+        </form>
+    </div>
+    
+    <!-- 投票页面 -->
+    <div id="vote-container" class="container" style="display: none;">
+        <div class="header">
+            <h1>投票系统</h1>
+            <div class="user-info">
+                <span id="current-user"></span>
+                <button class="logout-btn" onclick="logout()">退出登录</button>
+            </div>
+        </div>
+        
+        <!-- 投票区域 -->
+        <div class="vote-section">
+            <h2>投票主题：您最喜欢的编程语言是什么？</h2>
+            
+            <div class="vote-options">
+                <div class="vote-option">
+                    <input type="radio" id="option1" name="vote" value="JavaScript">
+                    <label for="option1">JavaScript</label>
+                </div>
+                <div class="vote-option">
+                    <input type="radio" id="option2" name="vote" value="Python">
+                    <label for="option2">Python</label>
+                </div>
+                <div class="vote-option">
+                    <input type="radio" id="option3" name="vote" value="Java">
+                    <label for="option3">Java</label>
+                </div>
+                <div class="vote-option">
+                    <input type="radio" id="option4" name="vote" value="C++">
+                    <label for="option4">C++</label>
+                </div>
+                <div class="vote-option">
+                    <input type="radio" id="option5" name="vote" value="Go">
+                    <label for="option5">Go</label>
+                </div>
+            </div>
+            
+            <button class="vote-btn" onclick="submitVote()">提交投票</button>
+        </div>
+        
+        <!-- 投票结果区域 -->
+        <div class="result-section">
+            <h2>投票结果</h2>
+            <button class="vote-btn" onclick="refreshResult()" style="margin-bottom: 1.5rem;">刷新结果</button>
+            <div class="result-container" id="result-container">
+                <!-- 投票结果将通过JavaScript动态生成 -->
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 页面加载时检查用户登录状态
+        window.onload = function() {
+            checkLoginStatus();
+        };
+        
+        // 表单切换功能
+        function switchTab(type) {
+            // 隐藏所有表单
+            const forms = document.querySelectorAll('.form');
+            forms.forEach(form => form.classList.remove('active'));
+            
+            // 移除所有标签的激活状态
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            tabBtns.forEach(btn => btn.classList.remove('active'));
+            
+            // 显示对应表单
+            document.getElementById(`${type}-form`).classList.add('active');
+            
+            // 设置对应标签为激活状态
+            event.target.classList.add('active');
+        }
+        
+        // 注册功能核心逻辑
+        function register() {
+            const username = document.getElementById('reg-username').value.trim();
+            const pwd = document.getElementById('reg-pwd').value;
+            const repwd = document.getElementById('reg-repwd').value;
+
+            // 输入校验
+            const userReg = /^[a-zA-Z0-9]{3,10}$/;
+            const pwdReg = /^(?=.*[a-zA-Z])(?=.*\d)[a-zA-Z\d]{6,16}$/;
+            if (!userReg.test(username)) {
+                alert('用户名需为3-10位字母/数字');
+                return;
+            }
+            if (!pwdReg.test(pwd)) {
+                alert('密码需为6-16位，包含字母与数字');
+                return;
+            }
+            if (pwd !== repwd) {
+                alert('两次密码输入不一致');
+                return;
+            }
+
+            // 读取已有用户数据
+            let users = JSON.parse(localStorage.getItem('vote_system_users')) || [];
+            // 用户名去重校验
+            if (users.some(u => u.username === username)) {
+                alert('该用户名已存在');
+                return;
+            }
+
+            // 密码 MD5 加密
+            const encryptedPwd = CryptoJS.MD5(pwd).toString();
+            // 新增用户
+            users.push({ username, password: encryptedPwd, registerTime: new Date().toLocaleString() });
+            // 存储数据
+            localStorage.setItem('vote_system_users', JSON.stringify(users));
+            alert('注册成功，请登录');
+            // 切换到登录表单
+            switchTab('login');
+        }
+
+        // 登录功能核心逻辑
+        function login() {
+            const username = document.getElementById('login-username').value.trim();
+            const pwd = document.getElementById('login-pwd').value;
+
+            // 读取用户数据
+            let users = JSON.parse(localStorage.getItem('vote_system_users')) || [];
+            const user = users.find(u => u.username === username);
+
+            if (!user) {
+                alert('用户名不存在');
+                return;
+            }
+
+            // 密码校验
+            const encryptedPwd = CryptoJS.MD5(pwd).toString();
+            if (user.password !== encryptedPwd) {
+                alert('密码错误');
+                return;
+            }
+
+            // 存储登录状态
+            localStorage.setItem('vote_system_loginUser', JSON.stringify({
+                username,
+                loginTime: new Date().toLocaleString()
+            }));
+            alert('登录成功，进入投票页');
+            // 显示投票页面
+            showVotePage();
+        }
+        
+        // 检查用户登录状态
+        function checkLoginStatus() {
+            const loginUser = JSON.parse(localStorage.getItem('vote_system_loginUser'));
+            if (loginUser) {
+                showVotePage();
+            }
+        }
+        
+        // 显示当前登录用户
+        function displayCurrentUser() {
+            const loginUser = JSON.parse(localStorage.getItem('vote_system_loginUser'));
+            if (loginUser) {
+                document.getElementById('current-user').textContent = `欢迎，${loginUser.username}`;
+            }
+        }
+        
+        // 显示投票页面
+        function showVotePage() {
+            document.getElementById('auth-container').style.display = 'none';
+            document.getElementById('vote-container').style.display = 'block';
+            displayCurrentUser();
+            renderVoteOptions();
+            loadResult();
+        }
+        
+        // 初始化投票选项
+        function initVoteOptions() {
+            let options = JSON.parse(localStorage.getItem('vote_system_options')) || [
+                { id: 1, name: 'Java', count: 0 },
+                { id: 2, name: 'Python', count: 0 },
+                { id: 3, name: 'C++', count: 0 },
+                { id: 4, name: 'JavaScript', count: 0 },
+                { id: 5, name: 'Go', count: 0 }
+            ];
+            localStorage.setItem('vote_system_options', JSON.stringify(options));
+            return options;
+        }
+        
+        // 渲染投票选项
+        function renderVoteOptions() {
+            const options = initVoteOptions();
+            const voteContainer = document.querySelector('.vote-options');
+            voteContainer.innerHTML = '';
+            
+            options.forEach(option => {
+                const voteOption = document.createElement('div');
+                voteOption.className = 'vote-option';
+                voteOption.innerHTML = `
+                    <input type="radio" id="option${option.id}" name="vote" value="${option.id}">
+                    <label for="option${option.id}">${option.name}</label>
+                `;
+                voteContainer.appendChild(voteOption);
+            });
+        }
+        
+        // 提交投票
+        function submitVote() {
+            const selectedOption = document.querySelector('input[name="vote"]:checked');
+            if (!selectedOption) {
+                alert('请选择一个选项');
+                return;
+            }
+            
+            const optId = parseInt(selectedOption.value);
+            const loginUser = JSON.parse(localStorage.getItem('vote_system_loginUser'));
+            const userId = loginUser.username;
+            
+            // 检查用户是否已经投过票
+            let voteRecords = JSON.parse(localStorage.getItem('vote_system_records')) || [];
+            if (voteRecords.some(r => r.userId === userId)) {
+                alert('您已经投过票了，不能重复投票');
+                return;
+            }
+            
+            // 获取投票选项
+            let options = JSON.parse(localStorage.getItem('vote_system_options'));
+            const targetOpt = options.find(o => o.id === optId);
+            targetOpt.count++;
+            
+            // 更新投票选项
+            localStorage.setItem('vote_system_options', JSON.stringify(options));
+            
+            // 记录投票信息
+            voteRecords.push({
+                userId,
+                optId,
+                optName: targetOpt.name,
+                voteTime: new Date().toLocaleString()
+            });
+            localStorage.setItem('vote_system_records', JSON.stringify(voteRecords));
+            
+            alert('投票成功！');
+            loadResult();
+        }
+        
+        // 加载并渲染投票结果
+        function loadResult() {
+            // 读取数据
+            let options = JSON.parse(localStorage.getItem('vote_system_options')) || [];
+            let voteRecords = JSON.parse(localStorage.getItem('vote_system_records')) || [];
+            const totalVotes = voteRecords.length;
+
+            // 计算占比并排序（降序）
+            options = options.map(opt => {
+                const ratio = totalVotes > 0 ? (opt.count / totalVotes * 100).toFixed(2) : '0.00';
+                return { ...opt, ratio };
+            }).sort((a, b) => b.count - a.count);
+
+            // 渲染结果
+            const resultContainer = document.getElementById('result-container');
+            resultContainer.innerHTML = '';
+            options.forEach(opt => {
+                const div = document.createElement('div');
+                div.className = 'result-item';
+                div.innerHTML = `
+                    <div class="result-info">
+                        <span class="opt-name option-name">${opt.name}</span>
+                        <span class="opt-count vote-count">${opt.count} 票（${opt.ratio}%）</span>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" style="width: ${opt.ratio}%"></div>
+                    </div>
+                `;
+                resultContainer.appendChild(div);
+            });
+
+            // 渲染总票数
+            const totalInfo = document.createElement('div');
+            totalInfo.className = 'total-info';
+            totalInfo.innerHTML = `<strong id="total-votes">本次投票共 ${totalVotes} 人参与</strong>`;
+            resultContainer.appendChild(totalInfo);
+        }
+
+        // 手动刷新结果
+        function refreshResult() {
+            loadResult();
+            alert('结果已刷新至最新');
+        }
+        
+        // 退出登录
+        function logout() {
+            localStorage.removeItem('vote_system_loginUser');
+            alert('已退出登录');
+            // 显示登录/注册页面
+            document.getElementById('vote-container').style.display = 'none';
+            document.getElementById('auth-container').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
